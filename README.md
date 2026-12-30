@@ -96,28 +96,54 @@ See [Limitations and open problems](#limitations-and-open-problems) for areas th
 
 ## Architecture
 
+### Session memory
+
 ```mermaid
-flowchart LR
-  subgraph S["Claude Code session"]
-    A["User + agent"]
-  end
-  A -- "SessionStart" --> ST["startup"]
-  A -- "PreToolUse" --> TR["tool-recall"]
-  A -- "PostToolUse / failure" --> ES["error-store"]
-  A -- "SessionEnd" --> SE["session-end"]
-  ST & TR & ES & SE --> H["memory_helper.py (CLI)"]
-  H <--> DB[("PostgreSQL + pgvector")]
-  SE --> Q["pending_transcripts queue"]
-  Q --> P["Background extractor"]
-  P -- "memories, error fixes,<br/>reflections, entities" --> DB
-  EVAL["Optional feedback scoring"] -- "usefulness scores" --> DB
-  O["memory-organize<br/>(weekly, Opus)"] --> DB
-  subgraph KB["Knowledge base"]
-    PDF["PDF / EPUB"] --> MD["pdf_to_markdown.py"] --> CH["section chunker"] --> PC[("paper_chunks")]
-    MD --> LR["LightRAG<br/>entity + relation extraction"] --> KG[("knowledge graph")]
-  end
-  A -- "recall-papers,<br/>kb-researcher agent" --> PC
-  A --> KG
+flowchart TD
+    A["Claude Code session hooks"]
+    B["memory_helper.py"]
+    C["PostgreSQL and pgvector"]
+    D["Queue the transcript<br/>in pending_transcripts"]
+    E["Extract lessons, fixes<br/>and relationships"]
+    F["Optional scoring and<br/>weekly organization"]
+    A -->|Startup, prompt or tool event| B
+    A -->|Session ends| D
+    B -->|Read context or log errors| C
+    D --> E
+    E -->|Save results| C
+    F -->|Update memories| C
+    classDef input fill:#DBEAFE,stroke:#2563EB,color:#172554
+    class A,D,F input
+    classDef action fill:#D1FAE5,stroke:#047857,color:#022C22
+    class C action
+    classDef paper fill:#EDE9FE,stroke:#7C3AED,color:#2E1065
+    class B,E paper
+```
+
+### Research and retrieval
+
+```mermaid
+flowchart TD
+    A["PDF or EPUB"]
+    B["Convert to Markdown<br/>with pdf_to_markdown.py"]
+    C["Split text into sections"]
+    D["Extract entities and<br/>links with LightRAG"]
+    E["Searchable passages<br/>in paper_chunks"]
+    F["Knowledge graph"]
+    G["Research query from<br/>recall-papers or kb-researcher"]
+    A --> B
+    B --> C
+    B --> D
+    C --> E
+    D --> F
+    G -->|Find passages| E
+    G -->|Follow relationships| F
+    classDef input fill:#DBEAFE,stroke:#2563EB,color:#172554
+    class A,G input
+    classDef action fill:#D1FAE5,stroke:#047857,color:#022C22
+    class E,F action
+    classDef paper fill:#EDE9FE,stroke:#7C3AED,color:#2E1065
+    class B,C,D paper
 ```
 
 Everything lives in one PostgreSQL database: memories, vectors, the entity graph, the work queue and the evaluation logs. One transactional store keeps joins between memories, entities, sessions and exposures simple, and avoids running a separate vector database.

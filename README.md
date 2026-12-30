@@ -35,6 +35,16 @@ flowchart TD
 | A project question | Decisions and lessons recorded in earlier sessions |
 | A research question | Related document passages and links between concepts |
 
+## Windows launcher setup
+
+This repository provides the [Streamlit dashboard](dashboard.py). A Windows batch file is optional and is maintained locally.
+
+1. In a local wrapper, select the project folder containing `dashboard.py` and a Python environment with the dashboard dependencies. If the wrapper sits beside the script, `%~dp0` resolves that directory even when launched from a shortcut.
+2. Supply `AGENT_MEMORY_DB_URI` privately to the dashboard process. Use a restricted database account for the intended environment. Keep the value out of scripts, screenshots and version control. The dashboard stops if the setting is missing.
+3. With that environment active, the local command is `python -m streamlit run dashboard.py --server.address 127.0.0.1 --server.port 8501`. If the port changes, update the launcher’s availability check and the browser URL together. Verify that the intended dashboard is listening before opening any private data.
+
+A separate convenience wrapper may start other local views. Check each helper’s path and port independently. Those extra launchers are not required for this dashboard.
+
 ## Code guide
 
 [Source snapshot · main · 05380bca](https://github.com/tsantoso79/agentic-graphrag-memory/tree/05380bca448df1467073b3c88193fc268ccd2ca9) · 35 tracked files
